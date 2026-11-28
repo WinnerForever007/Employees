@@ -3,12 +3,18 @@ package com.example.employees;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.text.NumberFormat;
 import java.util.*;
+import java.util.function.Predicate;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
+import static java.util.Comparator.comparing;
+
 public class StreamsStuff {
     static String peopleText = """
+            Flintstone0, Fred0, 1/1/1900, Programmerzzz, {locpd=2000,yoe=10,iq=140}
             Flintstone, Fred, 1/1/1900, Programmer, {locpd=2000,yoe=10,iq=140}
             Flintstone2, Fred2, 1/1/1900, Programmer, {locpd=1300,yoe=14,iq=100}
             Flintstone3, Fred3, 1/1/1900, Programmer, {locpd=2300,yoe=8,iq=105}
@@ -31,69 +37,6 @@ public class StreamsStuff {
         peopleText.lines()
                 .map(Employee::createEmployee)
                 .forEach(System.out::println);
-
-        Stream.of("a", "b")
-                .map(x -> { System.out.println("map " + x); return x; })
-                .forEach(x -> System.out.println("print " + x));
-
-        List<String> nums = List.of("one", "two", "three", "four");
-        nums.stream()
-                .forEach(System.out::println);
-        nums.stream()
-                .map(String::toUpperCase)
-                .forEach(System.out::println);
-        nums.stream()
-                .map(String::length)
-                .forEach(System.out::println);
-
-        Collection<String> nums2 = Set.of("one", "two", "three", "four");
-
-        nums.stream()
-                .map(String::hashCode)
-                .map(Integer::toHexString)
-                .forEach(System.out::println);
-
-        Stream.of("one", "two", "three", "four")
-                .map(String::toUpperCase)
-                .forEach(System.out::println);
-
-        record Car(String make, String model) {}
-        Stream.of(new Car("Ford", "Bronco"), new Car("Tesla", "X"),
-                new Car("Tesla", "3"))
-                .filter(c -> "Tesla".equals(c.make()))
-                .forEach(System.out::println);
-        String myVar = null;
-        Stream.ofNullable(myVar).forEach(System.out::println);
-
-        IntStream.of(1, 2, 3, 4)
-                .forEach(System.out::println);
-        IntStream.range(1, 101)
-                .forEach(System.out::println);
-        IntStream.rangeClosed(1, 40)
-                .forEach(System.out::println);
-        IntStream.rangeClosed(1, 5)
-                .mapToObj(String::valueOf)
-                .map(s -> s.concat("-"))
-                .forEach(System.out::print);
-        System.out.println();
-        IntStream.rangeClosed(1, 5)
-                .boxed()
-                .map(n -> n + "-")
-                .forEach(System.out::print);
-        System.out.println();
-
-        String[] names = {"Terry", "Sam", "Jake"};
-        Arrays.stream(names)
-                .map(String::toUpperCase)
-                .forEach(System.out::println);
-
-        try(Stream<String> lines = Files
-                .lines(Path.of("D:\\Projects\\Employees\\src\\main\\java\\com" +
-                        "\\example\\employees\\employees.txt"))) {
-            lines.forEach(System.out::println);
-        } catch (IOException e) {
-            System.out.println("Could not read the file: " + e.getMessage());
-        }
 
         //Exercise 1.1 Streams API
         System.out.println("Exercise 1.1 Streams API");
@@ -157,6 +100,195 @@ public class StreamsStuff {
                 .forEach(System.out::print);
         System.out.println();
 
+        //Exercise 1.10 Streams API
+        try(Stream<String> lines = Files
+                .lines(Path.of("D:\\Projects\\Employees\\src\\main\\java\\com" +
+                        "\\example\\employees\\employees.txt"))) {
+            lines.map(Employee::createEmployee)
+                    .forEach(System.out::println);
+        } catch (IOException e) {
+            System.out.println("Could not read the file: " + e.getMessage());
+        }
+
+        // The second lecture on Stream API
+        peopleText.lines()
+                .map(Employee::createEmployee)
+                .forEach(System.out::println);
+        sum = peopleText.lines()
+                .map(Employee::createEmployee)
+                .filter(Employee.class::isInstance)
+                .map(e -> (Employee) e)
+                .filter(e -> e.getSalary() > 0)
+                .distinct()
+                .sorted(comparing(Employee::getLastName)
+                        .thenComparing(Employee::getFirstName)
+                        .thenComparingInt(Employee::getSalary)
+                        .reversed())
+                .mapToInt(StreamsStuff::showEmpAndGetSalary)
+                .sum();
+        NumberFormat currencyInstance = NumberFormat.getCurrencyInstance(Locale.US);
+        System.out.println(currencyInstance.format(sum));
+
+        Set<Employee> employeesSet = peopleText.lines()
+                .map(Employee::createEmployee)
+                .map(Employee.class::cast)
+                .filter(e -> e.getSalary() > 0)
+                .collect(Collectors.toSet());
+
+        peopleText.lines()
+                .map(Employee::createEmployee)
+                .map(Employee.class::cast)
+                .map(Employee::getFirstName)
+                .map(firstName -> firstName.split(""))
+                .flatMap(Arrays::stream)
+                .map(String::toLowerCase)
+                .distinct()
+                .forEach(System.out::print);
+
+        System.out.println();
+        boolean allOver3k = peopleText.lines()
+                .map(Employee::createEmployee)
+                .map(Employee.class::cast)
+                .allMatch(e -> e.getSalary() > 3000);
+        System.out.println(allOver3k);
+
+        //Exercise 2.1 on Streams API
+        System.out.println("Exercises on Streams API");
+        sum = peopleText.lines()
+                .map(Employee::createEmployee)
+                .map(Employee.class::cast)
+                .mapToInt(Employee::getSalary)
+                .sum();
+        NumberFormat formatCur = NumberFormat.getCurrencyInstance(Locale.US);
+        System.out.println(formatCur.format(sum));
+
+        //Exercise 2.2 on Streams API
+        sum = peopleText.lines()
+                .map(Employee::createEmployee)
+                .mapToInt(IEmployee::getSalary)
+                .sum();
+        System.out.println(formatCur.format(sum));
+        // The second way is in Exercise 2.1
+
+        //Exercise 2.3 on Streams API
+        OptionalInt optionalInt = peopleText.lines()
+                .map(Employee::createEmployee)
+                .mapToInt(IEmployee::getSalary)
+                .max();
+        System.out.println(formatCur.format(optionalInt.orElse(0)));
+        OptionalDouble optionalDouble = peopleText.lines()
+                .map(Employee::createEmployee)
+                .mapToInt(IEmployee::getSalary)
+                .average();
+        System.out.println(formatCur.format(optionalDouble.orElse(0.0)));
+
+        //Exercise 2.4 on Streams API
+        System.out.println("Exercise 2.4 on Streams API");
+        peopleText.lines()
+                .map(Employee::createEmployee)
+                .map(Employee.class::cast)
+                .map(e -> (Employee) e)
+                .sorted(comparing(Employee::getSalary)
+                        .reversed())
+                .forEach(System.out::println);
+        System.out.println();
+        peopleText.lines()
+                .map(Employee::createEmployee)
+                .map(Employee.class::cast)
+                .map(e -> (Employee) e)
+                .sorted(comparing(Employee::getFirstName)
+                        .thenComparing(Employee::getLastName))
+                .forEach(System.out::println);
+        System.out.println();
+        peopleText.lines()
+                .map(Employee::createEmployee)
+                .map(Employee.class::cast)
+                .map(e -> (Employee) e)
+                .sorted(comparing(Employee::getLastName)
+                        .reversed()
+                        .thenComparing(Employee::getFirstName))
+                .forEach(System.out::println);
+
+        //Exercise 2.5 on Streams API
+        System.out.println("Exercise 2.5 on Streams API");
+        peopleText.lines()
+                .map(Employee::createEmployee)
+                .distinct()
+                .forEach(System.out::println);
+        System.out.println();
+        employeesSet = peopleText.lines()
+                .map(Employee::createEmployee)
+                .map(Employee.class::cast)
+                .collect(Collectors.toSet());
+        employeesSet.forEach(System.out::println);
+        System.out.println();
+
+        //Exercise 2.6 on Streams API
+        Predicate<Employee> isProgrammer = e -> e instanceof Programmer;
+        Predicate<Employee> isDummy = e -> e.getSalary() == 0;
+        Predicate<Employee> earnsOver5k = e -> e.getSalary() > 5000;
+        peopleText.lines()
+                .map(Employee::createEmployee)
+                .map(Employee.class::cast)
+                .filter(isProgrammer.and(isDummy.negate()).and(earnsOver5k))
+                .forEach(System.out::println);
+        System.out.println();
+
+        //Exercise 2.7 on Streams API
+        peopleText.lines()
+                .filter(str -> str.contains("Manager"))
+                .map(Employee::createEmployee)
+                .forEach(System.out::println);
+
+        //Exercise 2.8 on Streams API
+        peopleText.lines()
+                .map(Employee::createEmployee)
+                .map(Employee.class::cast)
+                .map(Employee::getLastName)
+                .map(lastName -> lastName.split(""))
+                .flatMap(Arrays::stream)
+                .map(String::toLowerCase)
+                .distinct()
+                .sorted()
+                .forEach(System.out::print);
+        System.out.println();
+
+        //Exercise 2.9 on Streams API
+        List<List<String>> groups = List.of(List.of("a", "b"), List.of("c"), List.of("d", "e"));
+        groups.stream()
+                .flatMap(List::stream)
+                .forEach(System.out::println);
+        System.out.println();
+
+        //Exercise 2.10 on Streams API
+        boolean allOver1m = peopleText.lines()
+                .map(Employee::createEmployee)
+                .map(Employee.class::cast)
+                .anyMatch(e -> e.getSalary() > 1_000_000);
+        System.out.println(allOver1m);
+        boolean atLeast2500 = peopleText.lines()
+                .map(Employee::createEmployee)
+                .map(Employee.class::cast)
+                .filter(e -> e.getSalary() > 0)
+                .allMatch(e -> e.getSalary() >= 2500);
+        System.out.println(atLeast2500);
+        boolean noNull = peopleText.lines()
+                .map(Employee::createEmployee)
+                .map(Employee.class::cast)
+                .noneMatch(e -> e.getSalary() == 0);
+        System.out.println(noNull);
+
+        //Exercise 2.11 on Streams API
+        Optional<Employee> optEmp = peopleText.lines()
+                .map(Employee::createEmployee)
+                .map(Employee.class::cast)
+                .filter(e -> e.getSalary() > 2_000_000)
+                .findFirst();
+        String name2 = optEmp
+                .map(Employee::getLastName)
+                .orElse("No such employee");
+        System.out.println(name2);
+
 
 
     }
@@ -164,6 +296,11 @@ public class StreamsStuff {
     //Exercise 1.9 Streams API
     public static Stream<String> nameStream(String name) {
         return Stream.ofNullable(name);
+    }
+
+    public static int showEmpAndGetSalary(IEmployee e) {
+        System.out.println(e);
+        return e.getSalary();
     }
 
 }

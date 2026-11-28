@@ -45,11 +45,12 @@ public abstract class Employee implements IEmployee, ComparableEmployee {
                 case "Analyst" -> new Analyst(peopleMat.group());
                 case "CEO" -> new CEO(peopleMat.group());
                 case "Intern" -> new Intern(peopleMat.group());
-                default -> () -> 0;
+                default -> new DummyEmployee(peopleMat.group());
+                //() -> 0;
             };
         } else {
-            return () -> 0;
-            //return new DummyEmployee(employeeText);
+            //return () -> 0;
+            return new DummyEmployee(employeeText);
         }
     }
 
