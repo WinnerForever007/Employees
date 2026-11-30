@@ -289,6 +289,17 @@ public class StreamsStuff {
                 .orElse("No such employee");
         System.out.println(name2);
 
+        //The third lecture on Streams API
+        String output = Stream.of("Tom", "Jerry", "Mary", "Sam")
+                .reduce((a, b) -> a.toUpperCase().concat("_")
+                        .concat(b.toUpperCase()))
+                .orElse("");
+        System.out.println(output);
+        output = Stream.of("Tom", "Jerry", "Mary", "Sam")
+                .map(String::toUpperCase)
+                .collect(Collectors.joining("_"));
+        System.out.println(output);
+
 
 
     }
