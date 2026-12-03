@@ -6,6 +6,11 @@ import java.math.RoundingMode;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.text.NumberFormat;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.Period;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -14,8 +19,28 @@ import java.util.stream.Stream;
 import static java.util.stream.Collectors.*;
 
 public class BigData {
+    private static final DateTimeFormatter DATE_FORMATTER =
+            DateTimeFormatter.ofPattern(("M/d/yyyy"));
+    private static final DateTimeFormatter TIME_FORMATTER =
+            DateTimeFormatter.ofPattern("hh:mm:ss a", Locale.US);
+
     record Person(String firstName, String lastName, long salary, String state, char gender) {}
     record Person2(String firstName, String lastName, BigDecimal salary, String state, char gender) {}
+    record Person3(String firstName, String lastName, BigDecimal salary,
+                   String state, char gender,
+                   LocalDate birthDate, LocalTime birthTime) {
+        public long getAge() {
+            return Period.between(birthDate, LocalDate.now()).getYears();
+        }
+
+        public String getDobAsText() {
+            return DATE_FORMATTER.format(birthDate);
+        }
+
+        public LocalDateTime getCompleteDob() {
+            return LocalDateTime.of(birthDate, birthTime);
+        }
+    }
 
     public static void main(String[] args) {
         try(Stream<String> lines = Files.lines(Path.of("D:/HR5m.csv"))) {
@@ -449,6 +474,41 @@ public class BigData {
         modList.replaceAll(String::toUpperCase);
         modList.removeIf(str -> str.length() < 4);
         modList.forEach(System.out::println);
+
+
+        //The second lecture on Leftovers
+
+        try(Stream<String> lines = Files.lines(Path.of("D:/HR5m.csv"))) {
+            lines.skip(1)
+                    .limit(20)
+                    .map(s -> s.split(","))
+                    .map(a -> new Person3(a[2], a[4], new BigDecimal(a[25]), a[32],
+                            a[5].strip().charAt(0),
+                            LocalDate.parse(a[10], DateTimeFormatter.ofPattern("M/d/yyyy")),
+                            LocalTime.parse(a[11], DateTimeFormatter
+                                    .ofPattern("hh:mm:ss a", Locale.US))))
+                    .forEach(p -> System.out.printf("%s, %s, %s - %d%n",
+                            p.lastName(), p.firstName(), p.birthDate(), p.getAge()));
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+
+        //Exercise 2.9 on Leftovers
+        try(Stream<String> lines = Files.lines(Path.of("D:/HR5m.csv"))) {
+            OptionalDouble averageAge = lines.skip(1)
+                    //.limit(20)
+                    .map(s -> s.split(","))
+                    .map(a -> new Person3(a[2], a[4], new BigDecimal(a[25]), a[32],
+                            a[5].strip().charAt(0),
+                            LocalDate.parse(a[10], DateTimeFormatter.ofPattern("M/d/yyyy")),
+                            LocalTime.parse(a[11], DateTimeFormatter
+                                    .ofPattern("hh:mm:ss a", Locale.US))))
+                    .mapToLong(Person3::getAge)
+                    .average();
+            System.out.println(averageAge.getAsDouble());
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
 
 
 
